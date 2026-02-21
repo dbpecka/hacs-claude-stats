@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure Claude Code Statistics",
+        "description": "Enter your Anthropic Admin API credentials. Note: This requires an Admin API key (starts with sk-ant-...).",
+        "data": {
+          "api_key": "Admin API Key",
+          "organization_id": "Organization ID"
+        },
+        "data_description": {
+          "api_key": "Your Anthropic Admin API key from console.anthropic.com",
+          "organization_id": "Your organization ID from the Anthropic console"
+        }
+      }
+    },
+    "error": {
+      "invalid_api_key": "Invalid API key format. Admin API keys must start with 'sk-ant-'.",
+      "invalid_org_id": "Organization ID is required.",
+      "unknown": "An unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "This organization is already configured."
+    }
+  }
+}

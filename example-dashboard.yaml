@@ -1,0 +1,99 @@
+# Example Home Assistant Dashboard for Claude API Statistics
+# Add this to your Lovelace dashboard
+
+# Simple Entities Card
+type: entities
+title: Claude API Usage
+entities:
+  - entity: sensor.claude_code_input_tokens
+    icon: mdi:file-import
+  - entity: sensor.claude_code_output_tokens
+    icon: mdi:file-export
+  - entity: sensor.claude_code_cache_read_tokens
+    icon: mdi:cached
+  - entity: sensor.claude_code_cache_creation_tokens
+    icon: mdi:cache-plus
+  - type: divider
+  - entity: sensor.claude_code_total_cost
+    icon: mdi:currency-usd
+  - entity: sensor.claude_code_requests_today
+    icon: mdi:api
+
+---
+
+# Statistics Cards Layout
+type: vertical-stack
+cards:
+  - type: horizontal-stack
+    cards:
+      - type: statistic
+        entity: sensor.claude_code_total_cost
+        name: Total Cost
+        period:
+          calendar:
+            period: month
+      - type: statistic
+        entity: sensor.claude_code_input_tokens
+        name: Input Tokens
+        period:
+          calendar:
+            period: month
+      - type: statistic
+        entity: sensor.claude_code_output_tokens
+        name: Output Tokens
+        period:
+          calendar:
+            period: month
+
+  - type: gauge
+    entity: sensor.claude_code_requests_today
+    name: Requests Today
+    min: 0
+    max: 1000
+    severity:
+      green: 0
+      yellow: 500
+      red: 800
+
+  - type: entities
+    title: Cache Usage
+    entities:
+      - entity: sensor.claude_code_cache_read_tokens
+      - entity: sensor.claude_code_cache_creation_tokens
+
+---
+
+# Advanced: Cost Trend Card (requires custom:mini-graph-card from HACS)
+type: custom:mini-graph-card
+entities:
+  - entity: sensor.claude_code_total_cost
+    name: API Cost
+    show_state: true
+hours_to_show: 168
+points_per_hour: 0.25
+line_width: 2
+animate: true
+lower_bound: 0
+decimals: 2
+
+---
+
+# Token Usage Breakdown
+type: vertical-stack
+cards:
+  - type: markdown
+    content: |
+      ## Claude API Usage Stats
+
+      **Current Month:**
+      - Total Cost: ${{ states('sensor.claude_code_total_cost') }}
+      - Total Requests: {{ states('sensor.claude_code_requests_today') }}
+
+  - type: horizontal-stack
+    cards:
+      - type: entity
+        entity: sensor.claude_code_input_tokens
+        name: Input
+      - type: entity
+        entity: sensor.claude_code_output_tokens
+        name: Output
