@@ -1,6 +1,6 @@
 # Changelog
 
-## Version 2.0 - API-Only Simplification
+## Version 1.0.2 - API Simplification
 
 ### Major Changes
 
