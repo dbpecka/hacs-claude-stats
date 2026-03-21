@@ -2,12 +2,12 @@
   "domain": "claude_stats",
   "name": "Claude API Statistics",
   "codeowners": ["@dbpecka"],
-  "issue_tracker": "https://github.com/dbpecka/hacs-claude-stats/issues",
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/dbpecka/hacs-claude-stats",
   "integration_type": "service",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/dbpecka/hacs-claude-stats/issues",
   "requirements": [],
   "version": "1.0.0"
 }
