@@ -1,94 +1,57 @@
 # Example Automations for Claude API Statistics Integration
 
-# Alert when API cost exceeds threshold
-- alias: "Claude API: Cost Threshold Alert"
-  description: "Get notified when total API cost exceeds a threshold"
+# Alert when today's cost exceeds a threshold
+- alias: "Claude API: Daily Cost Alert"
+  description: "Get notified when today's API spend exceeds a threshold"
   trigger:
     - platform: numeric_state
-      entity_id: sensor.claude_code_total_cost
-      above: 10  # Adjust threshold as needed (USD)
+      entity_id: sensor.claude_api_statistics_cost_today
+      above: 5  # Adjust threshold as needed (USD)
   action:
     - service: notify.notify
       data:
         title: "Claude API Cost Alert"
         message: >
-          Total API cost has reached ${{ states('sensor.claude_code_total_cost') }}
+          Today's API spend has reached ${{ states('sensor.claude_api_statistics_cost_today') }}
 
 # Daily usage report
 - alias: "Claude API: Daily Usage Report"
-  description: "Send a summary of API usage at end of day"
+  description: "Send a summary of today's API usage at end of day"
   trigger:
     - platform: time
       at: "23:00:00"
   condition:
     - condition: numeric_state
-      entity_id: sensor.claude_code_requests_today
+      entity_id: sensor.claude_api_statistics_requests_today
       above: 0
   action:
     - service: notify.notify
       data:
         title: "Claude API Daily Report"
         message: >
-          Today's API Usage:
-          - Requests: {{ states('sensor.claude_code_requests_today') }}
-          - Total Cost: ${{ states('sensor.claude_code_total_cost') }}
-          - Input Tokens: {{ states('sensor.claude_code_input_tokens') }}
-          - Output Tokens: {{ states('sensor.claude_code_output_tokens') }}
+          Today's API usage:
+          - Requests: {{ states('sensor.claude_api_statistics_requests_today') }}
+          - Cost: ${{ states('sensor.claude_api_statistics_cost_today') }}
+          - Input tokens: {{ states('sensor.claude_api_statistics_input_tokens_today') }}
+          - Output tokens: {{ states('sensor.claude_api_statistics_output_tokens_today') }}
 
 # High request volume alert
 - alias: "Claude API: High Request Volume"
-  description: "Alert when daily requests exceed expected volume"
+  description: "Alert when today's request count exceeds expected volume"
   trigger:
     - platform: numeric_state
-      entity_id: sensor.claude_code_requests_today
+      entity_id: sensor.claude_api_statistics_requests_today
       above: 500  # Adjust threshold
   action:
     - service: notify.notify
       data:
         title: "Claude API High Volume Alert"
         message: >
-          High request volume detected: {{ states('sensor.claude_code_requests_today') }} requests today
-
-# Weekly cost summary
-- alias: "Claude API: Weekly Summary"
-  description: "Send a weekly summary every Monday morning"
-  trigger:
-    - platform: time
-      at: "09:00:00"
-  condition:
-    - condition: time
-      weekday:
-        - mon
-  action:
-    - service: notify.notify
-      data:
-        title: "Claude API Weekly Summary"
-        message: >
-          Weekly Stats:
-          - Total Cost: ${{ states('sensor.claude_code_total_cost') }}
-          - Input Tokens: {{ states('sensor.claude_code_input_tokens') }}
-          - Output Tokens: {{ states('sensor.claude_code_output_tokens') }}
-          - Cache Read: {{ states('sensor.claude_code_cache_read_tokens') }}
-          - Cache Creation: {{ states('sensor.claude_code_cache_creation_tokens') }}
-
-# Monitor cost rate of change
-- alias: "Claude API: Rapid Cost Increase"
-  description: "Alert if cost increases rapidly (requires history stats sensor)"
-  trigger:
-    - platform: template
-      value_template: >
-        {% set current = states('sensor.claude_code_total_cost') | float %}
-        {% set previous = state_attr('sensor.claude_code_total_cost', 'last_reset') | float(0) %}
-        {{ (current - previous) > 5 }}
-  action:
-    - service: notify.notify
-      data:
-        title: "Claude API Cost Spike"
-        message: "API costs increased significantly. Current: ${{ states('sensor.claude_code_total_cost') }}"
+          High request volume detected: {{ states('sensor.claude_api_statistics_requests_today') }} requests today
 
 # Cache efficiency reminder
 - alias: "Claude API: Low Cache Usage"
-  description: "Remind to optimize caching if cache read ratio is low"
+  description: "Remind to optimize caching if today's cache read ratio is low"
   trigger:
     - platform: time
       at: "10:00:00"
@@ -98,14 +61,14 @@
         - mon
     - condition: template
       value_template: >
-        {% set cache_read = states('sensor.claude_code_cache_read_tokens') | float %}
-        {% set total_input = states('sensor.claude_code_input_tokens') | float %}
+        {% set cache_read = states('sensor.claude_api_statistics_cache_read_tokens_today') | float %}
+        {% set total_input = states('sensor.claude_api_statistics_input_tokens_today') | float %}
         {{ (cache_read / total_input * 100) < 10 if total_input > 0 else false }}
   action:
     - service: notify.notify
       data:
         title: "Claude API Cache Efficiency"
         message: >
-          Cache usage is low ({{ ((states('sensor.claude_code_cache_read_tokens') | float /
-          states('sensor.claude_code_input_tokens') | float * 100) | round(1)) }}%).
+          Cache usage is low ({{ ((states('sensor.claude_api_statistics_cache_read_tokens_today') | float /
+          states('sensor.claude_api_statistics_input_tokens_today') | float * 100) | round(1)) }}%).
           Consider implementing prompt caching to reduce costs.

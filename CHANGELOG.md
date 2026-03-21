@@ -65,7 +65,7 @@ If you were using the local file version:
    - Note your Organization ID
 3. **Add the new integration:**
    - Settings → Devices & Services → Add Integration
-   - Search "Claude Code Statistics"
+   - Search "Claude Statistics"
    - Enter your Admin API key and Organization ID
 4. **Update dashboards:**
    - Entity IDs have changed (see table above)

@@ -1,19 +1,19 @@
-# Claude Code Statistics - Home Assistant Integration
+# Claude API Statistics - Home Assistant Integration
 
-A custom Home Assistant integration that displays Anthropic API usage statistics from the Claude Admin API.
+A Home Assistant integration that displays Anthropic Claude API usage and cost statistics from the Anthropic Admin API.
 
 ## Features
 
-This integration creates the following sensors tracking your organization's Claude API usage:
+Six sensors track your daily Claude API usage, resetting automatically at midnight. Home Assistant's built-in recorder accumulates the history, so 7-day and monthly views are available natively in the History and Energy dashboards.
 
-- **Input Tokens**: Total input tokens used across all API calls
-- **Output Tokens**: Total output tokens generated
-- **Cache Read Tokens**: Total tokens read from prompt caching
-- **Cache Creation Tokens**: Total tokens used to create cache entries
-- **Total Cost**: Total API cost in USD
+- **Input Tokens Today**: Uncached input tokens used today
+- **Output Tokens Today**: Output tokens generated today
+- **Cache Read Tokens Today**: Tokens read from prompt cache today
+- **Cache Creation Tokens Today**: Tokens used to create cache entries today
+- **Cost Today**: API spend today in USD
 - **Requests Today**: Number of API requests made today
 
-All sensors update every 5 minutes with data from the Anthropic Admin API.
+All sensors update every **10 minutes**. Please note that only API usage is included; Anthropic does not publish an API to pull stats from Pro/Max subscription-based usage.
 
 ## Requirements
 
@@ -25,17 +25,16 @@ All sensors update every 5 minutes with data from the Anthropic Admin API.
 
 ### HACS (Recommended)
 
-1. Add this repository as a custom repository in HACS
-2. Search for "Claude Code Statistics" in HACS
-3. Click Install
-4. Restart Home Assistant
+1. Search for "Claude Statistics" in HACS
+2. Click Install
+3. Restart Home Assistant
 
 ### Manual Installation
 
-1. Copy the `custom_components/claude_code` directory to your Home Assistant `custom_components` directory:
+1. Copy the `custom_components/claude_stats` directory to your Home Assistant `custom_components` directory:
 
 ```bash
-cp -r custom_components/claude_code /path/to/homeassistant/config/custom_components/
+cp -r custom_components/claude_stats /path/to/homeassistant/config/custom_components/
 ```
 
 2. Restart Home Assistant
@@ -44,111 +43,114 @@ cp -r custom_components/claude_code /path/to/homeassistant/config/custom_compone
 
 1. Go to **Settings** → **Devices & Services**
 2. Click **Add Integration**
-3. Search for "Claude Code Statistics"
-4. Enter your credentials:
-   - **Admin API Key**: Your Anthropic Admin API key (starts with `sk-ant-admin-...`)
-   - **Organization ID**: Your organization ID from the Anthropic console
+3. Search for "Claude Statistics"
+4. Enter your **Admin API Key**
 
-### Getting Your Credentials
+### Getting Your Admin API Key
 
-**Admin API Key:**
 1. Go to [Claude Console](https://console.anthropic.com/)
 2. Navigate to API Keys section
 3. Create a new Admin API Key (requires Admin role)
-4. Admin API keys start with `sk-ant-admin-...`
-
-**Organization ID:**
-1. In the Claude Console, go to Settings
-2. Find your Organization ID in the organization settings
 
 **Note**: Only organization members with the Admin role can create and use Admin API keys.
 
 ## Sensors
 
-All sensors are created automatically when you add the integration:
+All sensors are created automatically when you add the integration. Each sensor resets to 0 at midnight and uses `SensorStateClass.TOTAL` with a `last_reset` timestamp, which allows Home Assistant to correctly track daily statistics.
 
 | Sensor | Entity ID | Description |
 |--------|-----------|-------------|
-| Input Tokens | `sensor.claude_code_input_tokens` | Total input tokens |
-| Output Tokens | `sensor.claude_code_output_tokens` | Total output tokens |
-| Cache Read Tokens | `sensor.claude_code_cache_read_tokens` | Cached input tokens read |
-| Cache Creation Tokens | `sensor.claude_code_cache_creation_tokens` | Tokens used for caching |
-| Total Cost | `sensor.claude_code_total_cost` | Total cost in USD |
-| Requests Today | `sensor.claude_code_requests_today` | API requests made today |
+| Input Tokens Today | `sensor.claude_api_statistics_input_tokens_today` | Uncached input tokens today |
+| Output Tokens Today | `sensor.claude_api_statistics_output_tokens_today` | Output tokens today |
+| Cache Read Tokens Today | `sensor.claude_api_statistics_cache_read_tokens_today` | Cache read tokens today |
+| Cache Creation Tokens Today | `sensor.claude_api_statistics_cache_creation_tokens_today` | Cache creation tokens today |
+| Cost Today | `sensor.claude_api_statistics_cost_today` | Cost today in USD |
+| Requests Today | `sensor.claude_api_statistics_requests_today` | API requests today |
 
 ### Sensor Attributes
 
-**All Sensors:**
-- `models`: Breakdown of usage by Claude model
-- `last_updated`: Timestamp of last API update
+**All sensors expose:**
+- `yesterday`: Yesterday's value for the same metric
+- `day_over_day_change`: Percentage change vs. yesterday
+- `day_over_day_change_absolute`: Absolute change vs. yesterday
 
-**Models Attribute Example:**
+**Token and request sensors also expose:**
+- `models`: Per-model breakdown of today's usage
+
+**Models attribute example:**
 ```yaml
 models:
   claude-opus-4-5:
     input_tokens: 1234
     output_tokens: 5678
+    cache_read_tokens: 100
+    cache_creation_tokens: 50
     requests: 42
   claude-sonnet-4-5:
     input_tokens: 9876
     output_tokens: 5432
+    cache_read_tokens: 200
+    cache_creation_tokens: 80
     requests: 38
 ```
 
 ## Example Dashboard
 
-Add this to your Lovelace dashboard:
+A simple entities card:
 
 ```yaml
 type: entities
 title: Claude API Usage
 entities:
-  - entity: sensor.claude_code_input_tokens
-  - entity: sensor.claude_code_output_tokens
-  - entity: sensor.claude_code_cache_read_tokens
-  - entity: sensor.claude_code_total_cost
-  - entity: sensor.claude_code_requests_today
+  - entity: sensor.claude_api_statistics_input_tokens_today
+  - entity: sensor.claude_api_statistics_output_tokens_today
+  - entity: sensor.claude_api_statistics_cache_read_tokens_today
+  - entity: sensor.claude_api_statistics_cost_today
+  - entity: sensor.claude_api_statistics_requests_today
 ```
 
-Or use a statistics card:
+Use a `statistic` card to view totals over longer periods (week, month):
 
 ```yaml
 type: horizontal-stack
 cards:
   - type: statistic
-    entity: sensor.claude_code_total_cost
-    name: Total Cost
+    entity: sensor.claude_api_statistics_cost_today
+    name: Cost This Month
     period:
       calendar:
         period: month
   - type: statistic
-    entity: sensor.claude_code_requests_today
-    name: Requests Today
+    entity: sensor.claude_api_statistics_requests_today
+    name: Requests This Week
+    period:
+      calendar:
+        period: week
 ```
 
 ## Example Automations
 
-### Cost Threshold Alert
+### Daily Cost Alert
 
-Get notified when your total cost exceeds a threshold:
+Get notified when today's cost exceeds a threshold:
 
 ```yaml
 automation:
-  - alias: "Claude API: Cost Alert"
+  - alias: "Claude API: Daily Cost Alert"
     trigger:
       - platform: numeric_state
-        entity_id: sensor.claude_code_total_cost
-        above: 10  # Adjust threshold
+        entity_id: sensor.claude_api_statistics_cost_today
+        above: 5  # Adjust threshold in USD
     action:
       - service: notify.notify
         data:
           title: "Claude API Cost Alert"
-          message: "Total API cost has reached ${{ states('sensor.claude_code_total_cost') }}"
+          message: "Today's API spend has reached ${{ states('sensor.claude_api_statistics_cost_today') }}"
 ```
 
 ### Daily Usage Report
 
-Send a daily summary:
+Send a summary at end of day:
 
 ```yaml
 automation:
@@ -158,30 +160,39 @@ automation:
         at: "23:00:00"
     condition:
       - condition: numeric_state
-        entity_id: sensor.claude_code_requests_today
+        entity_id: sensor.claude_api_statistics_requests_today
         above: 0
     action:
       - service: notify.notify
         data:
           title: "Claude API Daily Report"
           message: >
-            Today's Usage:
-            - Requests: {{ states('sensor.claude_code_requests_today') }}
-            - Cost: ${{ states('sensor.claude_code_total_cost') }}
+            Today's usage:
+            - Requests: {{ states('sensor.claude_api_statistics_requests_today') }}
+            - Cost: ${{ states('sensor.claude_api_statistics_cost_today') }}
+            - Input tokens: {{ states('sensor.claude_api_statistics_input_tokens_today') }}
 ```
 
 ## API Usage
 
-This integration polls the Anthropic Admin API every 5 minutes using these endpoints:
+This integration polls the Anthropic Admin API every **10 minutes**, fetching only yesterday's and today's data:
 
-- `/v1/organizations/{org_id}/usage_report/messages`
-- `/v1/organizations/{org_id}/cost_report`
+- `/v1/organizations/usage_report/messages`
+- `/v1/organizations/cost_report`
 
-Each poll makes 2 API requests. At the default 5-minute interval:
-- Requests per day: 576 (288 × 2)
-- Requests per month: ~17,280
+Each poll makes 2 API requests:
+- Requests per day: 288 (144 × 2)
+- Requests per month: ~8,640
 
-Admin API usage endpoint calls are typically free or very low cost. Check Anthropic's pricing for current rates.
+Admin API endpoint calls are typically free or very low cost. Check Anthropic's pricing for current rates.
+
+## How History Works
+
+Sensors represent today's running totals and reset at midnight. Because they use `SensorStateClass.TOTAL` with a `last_reset` timestamp, Home Assistant's recorder correctly treats each day as a separate statistics period. This means:
+
+- The **History** panel shows a daily bar chart automatically
+- The **Statistics** / `statistic` card can aggregate by day, week, or month
+- No 7-day rolling window calculations are needed — HA handles this natively
 
 ## Data Privacy
 
@@ -196,41 +207,27 @@ Admin API usage endpoint calls are typically free or very low cost. Check Anthro
 
 - Check that your Admin API key is valid
 - Verify you have Admin role access in your organization
-- Check Home Assistant logs for API errors: Settings → System → Logs
+- Check Home Assistant logs for API errors: **Settings → System → Logs**
 
 ### "Invalid API key" error
 
-- Ensure your API key starts with `sk-ant-admin-...` (not `sk-ant-api-...`)
-- Only Admin API keys work with this integration
-- Regular API keys will not work
+- Ensure your API key starts with `sk-ant-`
+- Only Admin API keys work with this integration; regular API keys will not work
 
 ### "Already configured" error
 
-- The integration prevents duplicate entries for the same organization
+- The integration prevents duplicate entries
 - Remove the existing entry first if you need to reconfigure
 
 ### API rate limit errors
 
-- Default polling interval is 5 minutes
-- You can adjust the interval in `const.py` if needed
-- Check Anthropic's rate limits for Admin API
-
-## Advanced Configuration
-
-### Changing Update Interval
-
-To change how often sensors update, edit `custom_components/claude_code/const.py`:
-
-```python
-DEFAULT_SCAN_INTERVAL = timedelta(minutes=5)  # Change to your preference
-```
-
-Recommended range: 1-15 minutes. Lower values increase API calls.
+- The default polling interval is 10 minutes
+- To reduce API calls, increase `DEFAULT_SCAN_INTERVAL` in `const.py`
 
 ## Support
 
 For issues or questions:
-- Check the [GitHub Issues](https://github.com/anthropics/claude-code/issues)
+- Check the [GitHub Issues](https://github.com/dbpecka/hacs-claude-stats/issues)
 - Review Home Assistant logs for detailed error messages
 
 ## License

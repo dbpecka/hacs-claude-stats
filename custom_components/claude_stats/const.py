@@ -2,5 +2,5 @@
 from datetime import timedelta
 
 DOMAIN = "claude_stats"
-DEFAULT_NAME = "Claude Stats"
-DEFAULT_SCAN_INTERVAL = timedelta(minutes=60)
+DEFAULT_NAME = "Claude API Statistics"
+DEFAULT_SCAN_INTERVAL = timedelta(minutes=10)

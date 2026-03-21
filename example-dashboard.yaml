@@ -3,50 +3,51 @@
 
 # Simple Entities Card
 type: entities
-title: Claude API Usage
+title: Claude API Usage Today
 entities:
-  - entity: sensor.claude_code_input_tokens
+  - entity: sensor.claude_api_statistics_input_tokens_today
     icon: mdi:file-import
-  - entity: sensor.claude_code_output_tokens
+  - entity: sensor.claude_api_statistics_output_tokens_today
     icon: mdi:file-export
-  - entity: sensor.claude_code_cache_read_tokens
+  - entity: sensor.claude_api_statistics_cache_read_tokens_today
     icon: mdi:cached
-  - entity: sensor.claude_code_cache_creation_tokens
+  - entity: sensor.claude_api_statistics_cache_creation_tokens_today
     icon: mdi:cache-plus
   - type: divider
-  - entity: sensor.claude_code_total_cost
+  - entity: sensor.claude_api_statistics_cost_today
     icon: mdi:currency-usd
-  - entity: sensor.claude_code_requests_today
+  - entity: sensor.claude_api_statistics_requests_today
     icon: mdi:api
 
 ---
 
 # Statistics Cards Layout
+# These cards aggregate daily values over longer periods using HA's recorder.
 type: vertical-stack
 cards:
   - type: horizontal-stack
     cards:
       - type: statistic
-        entity: sensor.claude_code_total_cost
-        name: Total Cost
+        entity: sensor.claude_api_statistics_cost_today
+        name: Cost This Month
         period:
           calendar:
             period: month
       - type: statistic
-        entity: sensor.claude_code_input_tokens
-        name: Input Tokens
+        entity: sensor.claude_api_statistics_input_tokens_today
+        name: Input Tokens This Month
         period:
           calendar:
             period: month
       - type: statistic
-        entity: sensor.claude_code_output_tokens
-        name: Output Tokens
+        entity: sensor.claude_api_statistics_output_tokens_today
+        name: Output Tokens This Month
         period:
           calendar:
             period: month
 
   - type: gauge
-    entity: sensor.claude_code_requests_today
+    entity: sensor.claude_api_statistics_requests_today
     name: Requests Today
     min: 0
     max: 1000
@@ -56,25 +57,26 @@ cards:
       red: 800
 
   - type: entities
-    title: Cache Usage
+    title: Cache Usage Today
     entities:
-      - entity: sensor.claude_code_cache_read_tokens
-      - entity: sensor.claude_code_cache_creation_tokens
+      - entity: sensor.claude_api_statistics_cache_read_tokens_today
+      - entity: sensor.claude_api_statistics_cache_creation_tokens_today
 
 ---
 
 # Advanced: Cost Trend Card (requires custom:mini-graph-card from HACS)
+# Shows the intraday running total resetting at midnight each day.
 type: custom:mini-graph-card
 entities:
-  - entity: sensor.claude_code_total_cost
-    name: API Cost
+  - entity: sensor.claude_api_statistics_cost_today
+    name: API Cost Today
     show_state: true
-hours_to_show: 168
-points_per_hour: 0.25
+hours_to_show: 48
+points_per_hour: 1
 line_width: 2
 animate: true
 lower_bound: 0
-decimals: 2
+decimals: 4
 
 ---
 
@@ -83,17 +85,16 @@ type: vertical-stack
 cards:
   - type: markdown
     content: |
-      ## Claude API Usage Stats
+      ## Claude API Usage — Today
 
-      **Current Month:**
-      - Total Cost: ${{ states('sensor.claude_code_total_cost') }}
-      - Total Requests: {{ states('sensor.claude_code_requests_today') }}
+      - Cost: ${{ states('sensor.claude_api_statistics_cost_today') }}
+      - Requests: {{ states('sensor.claude_api_statistics_requests_today') }}
 
   - type: horizontal-stack
     cards:
       - type: entity
-        entity: sensor.claude_code_input_tokens
+        entity: sensor.claude_api_statistics_input_tokens_today
         name: Input
       - type: entity
-        entity: sensor.claude_code_output_tokens
+        entity: sensor.claude_api_statistics_output_tokens_today
         name: Output

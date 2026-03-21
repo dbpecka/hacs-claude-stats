@@ -1,8 +1,8 @@
 """The Claude Statistics integration."""
 from __future__ import annotations
 
+import asyncio
 import logging
-import json
 from datetime import timedelta
 
 import aiohttp
@@ -37,8 +37,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "anthropic-version": API_VERSION,
             "content-type": "application/json",
         }
-        end_date = dt_util.now()
-        start_date = end_date - timedelta(days=6)
+        # Fetch yesterday + today only — historical data never changes,
+        # and HA's recorder accumulates history automatically.
+        start_date = dt_util.start_of_local_day() - timedelta(days=1)
+        end_date = dt_util.start_of_local_day() + timedelta(days=1)
         params = {
             "starting_at": start_date.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "ending_at": end_date.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -69,19 +71,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 has_more = result.get("has_more", False)
 
                 if has_more:
-                    # Use the last_id or appropriate cursor field for pagination
-                    if page_data:
-                        if "last_id" in result:
-                            params["after_id"] = result["last_id"]
-                        elif page_data[-1].get("id"):
-                            params["after_id"] = page_data[-1]["id"]
-                        else:
-                            _LOGGER.warning(
-                                "%s: has_more=True but no pagination cursor found",
-                                endpoint_name,
-                            )
-                            has_more = False
+                    next_page = result.get("next_page")
+                    if next_page:
+                        params["page"] = next_page
                     else:
+                        _LOGGER.warning(
+                            "%s: has_more=True but no next_page cursor found",
+                            endpoint_name,
+                        )
                         has_more = False
 
                     page_num += 1
@@ -101,11 +98,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async def async_update_data():
         """Fetch data from the Anthropic API."""
         try:
-            usage_url = f"{API_BASE_URL}/usage_report/messages"
-            cost_url = f"{API_BASE_URL}/cost_report"
+            usage_url = f"{API_BASE_URL}/organizations/usage_report/messages"
+            cost_url = f"{API_BASE_URL}/organizations/cost_report"
 
-            usage_data = await fetch_api_data(usage_url, "Usage")
-            cost_data = await fetch_api_data(cost_url, "Cost")
+            usage_data, cost_data = await asyncio.gather(
+                fetch_api_data(usage_url, "Usage"),
+                fetch_api_data(cost_url, "Cost"),
+            )
 
             return {
                 "usage": usage_data,

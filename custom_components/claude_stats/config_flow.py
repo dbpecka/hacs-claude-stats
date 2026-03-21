@@ -25,7 +25,7 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
     """Validate input. Returns title dict or error code string."""
     if not data["api_key"].startswith("sk-ant-"):
         return "invalid_api_key"
-    return {"title": "Claude Statistics"}
+    return {"title": "Claude API Statistics"}
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
